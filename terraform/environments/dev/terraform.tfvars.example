@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars locally (never commit the copy) or export as TF_VAR_*.
+# compartment_ocid  = "ocid1.compartment.oc1..example"
+# node_image_ocid   = "ocid1.image.oc1..example"
+# platform_secret   = "super-secret-payload"
+# alarm_topic_ocid  = "ocid1.onstopic.oc1..example"
+# node_pool_size    = 2
