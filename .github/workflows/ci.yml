@@ -1,0 +1,38 @@
+name: ci
+on: [push]
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Unit and hygiene tests
+        run: python -m unittest discover -s tests -v
+      - name: Health aggregator demo
+        run: |
+          echo '[{"service":"api-gateway","status":"healthy","latency_ms":45},{"service":"ocir","status":"degraded","latency_ms":300},{"bad":true}]' > /dev/null; \
+          echo '[{"service":"api-gateway","status":"healthy","latency_ms":45},{"service":"ocir","status":"degraded","latency_ms":300}]' \
+            | python fn/health/aggregator.py | tee /tmp/out.json
+          grep -q '"ok": true' /tmp/out.json
+          grep -q 'degraded' /tmp/out.json
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+      - name: Format check
+        run: terraform fmt -check -recursive terraform
+      - name: Init (no backend, no credentials)
+        run: terraform -chdir=terraform/environments/dev init -backend=false -no-color
+      - name: Validate
+        run: terraform -chdir=terraform/environments/dev validate -no-color
+      - name: Architecture tests (mocked provider, offline)
+        run: terraform -chdir=terraform/environments/dev test -no-color
